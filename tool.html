@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{config.companyName}} — Risk Assessment Compiler</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f1f5f9;color:#1e293b;min-height:100vh}
+button{cursor:pointer;font-family:inherit}
+input,select,textarea{font-family:inherit}
+
+:root{
+  --primary:{{config.primaryColor}};
+  --surface:#ffffff;
+  --border:#e2e8f0;
+  --muted:#64748b;
+  --text:#1e293b;
+  --success:#22c55e;
+  --danger:#ef4444;
+}
+
+/* ===== SCREEN UI ===== */
+.screen-header{background:var(--primary);color:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.screen-header-left{display:flex;align-items:center;gap:12px}
+.screen-logo{height:30px;width:auto}
+.screen-title{font-size:1rem;font-weight:700}
+.screen-subtitle{font-size:0.75rem;opacity:0.8}
+.header-btns{display:flex;gap:8px}
+
+.screen-main{max-width:1100px;margin:0 auto;padding:20px 16px}
+
+.import-panel{background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+.import-panel h2{font-size:1rem;font-weight:700;margin-bottom:4px}
+.import-panel p{font-size:0.85rem;color:var(--muted);margin-bottom:16px}
+
+.event-selector{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.event-selector label{font-size:0.85rem;font-weight:600;white-space:nowrap}
+.event-selector select{border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:0.875rem;background:#fff;flex:1;min-width:200px}
+.event-summary-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{font-size:0.8rem;padding:4px 10px;border-radius:20px;background:#eff6ff;color:#1e40af;font-weight:600}
+.chip.warn{background:#fef3c7;color:#92400e}
+.chip.success{background:#dcfce7;color:#166534}
+
+.json-import-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.json-import-row input[type=file]{font-size:0.82rem;border:1px solid var(--border);border-radius:8px;padding:5px 8px;background:#f8fafc;flex:1}
+
+.controls-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 16px;background:#fff;border:1px solid var(--border);border-radius:10px;margin-bottom:16px}
+.controls-bar label{font-size:0.82rem;font-weight:600;display:flex;align-items:center;gap:5px;cursor:pointer}
+.controls-bar input[type=checkbox]{accent-color:var(--primary);width:14px;height:14px}
+.controls-divider{height:20px;width:1px;background:var(--border);margin:0 4px}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;font-size:0.875rem;font-weight:600;border:none;transition:all 0.15s;white-space:nowrap;cursor:pointer}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-secondary{background:#f1f5f9;color:#374151;border:1px solid var(--border)}
+.btn-secondary:hover{background:#e2e8f0}
+.btn-print{background:#0f172a;color:#fff}
+.btn-print:hover{background:#1e293b}
+.btn-sm{padding:5px 10px;font-size:0.8rem}
+
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-state-icon{font-size:3rem;margin-bottom:12px}
+.empty-state h3{font-size:1.1rem;font-weight:700;margin-bottom:8px;color:var(--text)}
+.empty-state p{font-size:0.875rem;max-width:400px;margin:0 auto 20px}
+
+/* ===== DOCUMENT PREVIEW WRAPPER ===== */
+.doc-preview-wrapper{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.doc-preview-toolbar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#f8fafc;border-bottom:1px solid var(--border)}
+.doc-preview-toolbar span{font-size:0.82rem;font-weight:700;color:var(--muted)}
+
+/* ===== DOCUMENT STYLES (screen + print) ===== */
+.ra-document{padding:40px;font-family:'Times New Roman',Times,serif;font-size:11pt;color:#000;background:#fff;max-width:900px;margin:0 auto;line-height:1.5}
+
+/* COVER PAGE */
+.ra-cover{page-break-after:always;text-align:center;padding:40px 0 60px;border-bottom:3px solid var(--primary)}
+.ra-cover-logo{max-height:80px;max-width:300px;margin-bottom:20px;object-fit:contain}
+.ra-cover-company{font-size:14pt;font-weight:bold;margin-bottom:6px;color:#374151}
+.ra-cover-title{font-size:24pt;font-weight:bold;color:var(--primary);margin:16px 0 8px}
+.ra-cover-event{font-size:16pt;margin-bottom:4px}
+.ra-cover-venue{font-size:12pt;color:#64748b;margin-bottom:4px}
+.ra-cover-date{font-size:12pt;color:#64748b;margin-bottom:32px}
+.ra-cover-meta{display:inline-block;text-align:left;border:1px solid #e2e8f0;border-radius:6px;padding:14px 20px;font-size:10pt;margin-top:16px}
+.ra-cover-meta table{border-collapse:collapse;width:100%}
+.ra-cover-meta td{padding:4px 8px;font-size:10pt}
+.ra-cover-meta td:first-child{font-weight:bold;color:#374151;width:160px}
+
+/* SECTION HEADERS */
+.ra-section{margin-bottom:32px;page-break-inside:avoid}
+.ra-section-header{background:var(--primary);color:#fff;padding:8px 14px;font-size:12pt;font-weight:bold;margin-bottom:14px;border-radius:3px}
+.ra-subsection-header{font-size:11pt;font-weight:bold;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #e2e8f0;color:#1e293b}
+
+/* SUMMARY GRID */
+.ra-summary-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:20px}
+.ra-stat-card{border:1px solid #e2e8f0;border-radius:6px;padding:12px;text-align:center}
+.ra-stat-card .stat-num{font-size:20pt;font-weight:bold;line-height:1}
+.ra-stat-card .stat-label{font-size:8pt;color:#64748b;margin-top:4px}
+.stat-L .stat-num{color:#166534}
+.stat-M .stat-num{color:#92400e}
+.stat-H .stat-num{color:#991b1b}
+.stat-U .stat-num{color:#7f1d1d}
+
+/* RISK TABLE */
+.ra-table{width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:16px}
+.ra-table th{background:#f1f5f9;padding:6px 8px;text-align:left;border:1px solid #e2e8f0;font-size:8pt;font-weight:bold;color:#475569}
+.ra-table td{padding:6px 8px;border:1px solid #e2e8f0;vertical-align:top}
+.ra-table tr:nth-child(even) td{background:#fafafa}
+
+/* RISK RATING BADGES */
+.badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:8pt;font-weight:bold;color:#fff}
+.badge-L{background:#22c55e}
+.badge-M{background:#f59e0b}
+.badge-H{background:#ef4444}
+.badge-U{background:#7f1d1d}
+
+/* FULL RISK RECORDS */
+.ra-risk-record{border:1px solid #e2e8f0;border-radius:6px;padding:14px;margin-bottom:16px;page-break-inside:avoid}
+.ra-risk-record.priority-high{border-left:4px solid #ef4444}
+.ra-risk-record.priority-medium{border-left:4px solid #f59e0b}
+.ra-risk-record.priority-low{border-left:4px solid #22c55e}
+.ra-risk-record-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:10px}
+.ra-risk-category{font-size:11pt;font-weight:bold}
+.ra-risk-trigger{font-size:8pt;color:#64748b;margin-top:2px}
+.ra-risk-field{margin-bottom:8px}
+.ra-risk-field-label{font-size:8pt;font-weight:bold;color:#374151;margin-bottom:3px;text-transform:uppercase;letter-spacing:0.04em}
+.ra-risk-field-value{font-size:9pt;color:#1e293b}
+.ra-controls-list{padding-left:16px;margin:0;font-size:9pt}
+.ra-controls-list li{margin-bottom:3px}
+.ra-party-table{width:100%;border-collapse:collapse;font-size:8.5pt;margin-top:6px}
+.ra-party-table th{background:#f8fafc;padding:4px 6px;border:1px solid #e2e8f0;font-size:7.5pt;font-weight:bold;color:#64748b}
+.ra-party-table td{padding:4px 6px;border:1px solid #e2e8f0;text-align:center}
+.ra-party-table td:first-child{text-align:left}
+
+/* METHODOLOGY KEY */
+.methodology-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.method-band-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:4px;font-size:9pt}
+.method-band-color{width:16px;height:16px;border-radius:3px;flex-shrink:0}
+.method-band-code{font-weight:bold;min-width:20px}
+.method-band-action{font-size:8pt;color:#64748b}
+.weight-table{width:100%;border-collapse:collapse;font-size:9pt;margin-top:8px}
+.weight-table th{background:#f1f5f9;padding:5px 8px;border:1px solid #e2e8f0;font-size:8pt;font-weight:bold;color:#475569}
+.weight-table td{padding:5px 8px;border:1px solid #e2e8f0}
+
+/* VENUE HAZARDS TABLE */
+.venue-covered-grid{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.venue-chip{font-size:8pt;padding:3px 8px;border-radius:12px;background:#dcfce7;color:#166534;font-weight:600}
+.venue-chip.uncovered{background:#fee2e2;color:#991b1b}
+
+/* LEGISLATION */
+.legislation-list{padding-left:18px;font-size:9pt}
+.legislation-list li{margin-bottom:4px}
+
+/* SUPPLIER RA TABLE */
+.supplier-status-table{width:100%;border-collapse:collapse;font-size:9pt}
+.supplier-status-table th{background:#f1f5f9;padding:6px 8px;border:1px solid #e2e8f0;font-size:8pt;font-weight:bold;color:#475569}
+.supplier-status-table td{padding:6px 8px;border:1px solid #e2e8f0}
+
+/* SIGN-OFF SECTION */
+.signoff-section{margin-top:40px;padding-top:20px;border-top:2px solid #e2e8f0}
+.signoff-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:16px}
+.signoff-box{border-bottom:1px solid #1e293b;padding-bottom:4px;min-height:50px}
+.signoff-label{font-size:8pt;color:#64748b;margin-top:6px}
+
+/* FOOTER */
+.ra-page-footer{margin-top:32px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:8pt;color:#94a3b8;display:flex;justify-content:space-between}
+
+/* ===== PRINT ===== */
+@media print{
+  .screen-header,.import-panel,.controls-bar,.doc-preview-toolbar,.header-btns{display:none!important}
+  .screen-main,.doc-preview-wrapper{max-width:none;margin:0;padding:0;border:none;border-radius:0;background:transparent}
+  .ra-document{padding:20mm;font-size:10pt}
+  .ra-risk-record{page-break-inside:avoid}
+  .ra-section{page-break-inside:avoid}
+  @page{margin:15mm;size:A4}
+}
+
+/* ===== TOAST ===== */
+.toast-container{position:fixed;bottom:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:6px}
+.toast{background:#1e293b;color:#fff;padding:10px 16px;border-radius:8px;font-size:0.875rem;font-weight:500;max-width:360px;animation:slideIn 0.2s ease}
+.toast.success{background:#166534}
+.toast.error{background:#991b1b}
+@keyframes slideIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+
+<script>
+window.EVENTHIVE_CONFIG = window.EVENTHIVE_CONFIG || {
+  companyName: "My Event Company",
+  companyLogo: "",
+  primaryColor: "#2563eb",
+  authorisedSignatory: "",
+  authorisedSignatoryRole: "",
+  reviewDate: "",
+  documentReference: "",
+  includeVenueHazards: true,
+  includeSupplierRA: true,
+  includeMethodologyKey: true,
+  includeLegislation: true
+};
+</script>
+
+<!-- SCREEN HEADER -->
+<header class="screen-header">
+  <div class="screen-header-left">
+    <script>if(EVENTHIVE_CONFIG.companyLogo){document.write('<img class="screen-logo" src="'+EVENTHIVE_CONFIG.companyLogo+'" alt="logo">')}else{document.write('<span style="font-size:1.4rem">📋</span>')}</script>
+    <div>
+      <div class="screen-title">Risk Assessment Compiler</div>
+      <div class="screen-subtitle">{{config.companyName}}</div>
+    </div>
+  </div>
+  <div class="header-btns">
+    <button class="btn btn-secondary btn-sm" onclick="exportCsv()">⬇ CSV</button>
+    <button class="btn btn-secondary btn-sm" onclick="exportJson()">⬇ JSON</button>
+    <button class="btn btn-print btn-sm" onclick="window.print()">🖨 Print / PDF</button>
+  </div>
+</header>
+
+<main class="screen-main">
+
+  <!-- IMPORT PANEL -->
+  <div class="import-panel">
+    <h2>Import Risk Register</h2>
+    <p>Select a risk assessment from this browser's local storage (created by the Risk Assessment Wizard), or upload a JSON file exported from the Wizard.</p>
+    <div class="event-selector">
+      <label>Select event:</label>
+      <select id="event-select" onchange="loadSelectedEvent()">
+        <option value="">-- Choose an event --</option>
+      </select>
+      <button class="btn btn-secondary btn-sm" onclick="scanLocalStorage()">🔄 Refresh</button>
+    </div>
+    <div id="event-summary-row"></div>
+    <div class="json-import-row">
+      <input type="file" id="json-file-input" accept=".json" onchange="importJsonFile(this.files[0])">
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('json-file-input').click()">📂 Import JSON file</button>
+    </div>
+  </div>
+
+  <!-- CONTROLS BAR -->
+  <div class="controls-bar" id="controls-bar" style="display:none">
+    <span style="font-size:0.82rem;font-weight:700;color:#374151">Include sections:</span>
+    <label><input type="checkbox" id="ctrl-venue" onchange="renderDocument()" checked> Venue Hazard Summary</label>
+    <label><input type="checkbox" id="ctrl-methodology" onchange="renderDocument()" checked> Methodology Key</label>
+    <label><input type="checkbox" id="ctrl-register" onchange="renderDocument()" checked> Full Risk Records</label>
+    <label><input type="checkbox" id="ctrl-supplier" onchange="renderDocument()" checked> Supplier RA Status</label>
+    <label><input type="checkbox" id="ctrl-legislation" onchange="renderDocument()" checked> Legislation</label>
+    <label><input type="checkbox" id="ctrl-signoff" onchange="renderDocument()" checked> Sign-Off Page</label>
+    <div class="controls-divider"></div>
+    <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 Print / Save PDF</button>
+  </div>
+
+  <!-- DOCUMENT PREVIEW -->
+  <div id="doc-wrapper" class="doc-preview-wrapper" style="display:none">
+    <div class="doc-preview-toolbar">
+      <span>Document Preview</span>
+      <span id="doc-info" style="font-size:0.78rem;color:var(--muted)"></span>
+    </div>
+    <div class="ra-document" id="ra-document">
+      <!-- Generated by JS -->
+    </div>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div id="empty-state" class="empty-state">
+    <div class="empty-state-icon">📋</div>
+    <h3>No risk assessment loaded</h3>
+    <p>Select an event from the dropdown above (populated from Risk Assessment Wizard data saved in this browser), or import a JSON file exported from the Wizard.</p>
+    <button class="btn btn-primary" onclick="scanLocalStorage()">🔍 Scan for saved assessments</button>
+  </div>
+
+</main>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ===== STATE =====
+let raData = null; // loaded risk assessment from Wizard
+
+// ===== UTILITIES =====
+function showToast(msg, type, dur) {
+  type = type || 'info'; dur = dur || 3500;
+  const tc = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast' + (type === 'success' ? ' success' : type === 'error' ? ' error' : '');
+  t.textContent = msg;
+  tc.appendChild(t);
+  setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, dur);
+}
+
+function slugify(str) { return (str || '').replace(/\W+/g, '_').toLowerCase(); }
+
+function fmtDate(dateStr) {
+  if (!dateStr) return '—';
+  try { return new Date(dateStr).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  catch { return dateStr; }
+}
+
+function downloadFile(content, filename, type) {
+  const blob = new Blob([content], { type: type || 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function getRiskBand(score, bands) {
+  if (!bands) return { label: 'UNKNOWN', code: '?', color: '#94a3b8', action: '—' };
+  return bands.find(b => score >= b.min && score <= b.max) || bands[bands.length - 1];
+}
+
+function badgeHtml(score, bands) {
+  const band = getRiskBand(score, bands);
+  return `<span class="badge badge-${band.code}" style="background:${band.color}">${score}: ${band.code}</span>`;
+}
+
+function ctrl(id) { const el = document.getElementById(id); return el ? el.checked : true; }
+
+// ===== HOSTED DETECTION =====
+let _compilerHosted = false;
+let _compilerApiBase = null;
+
+async function _detectHosted() {
+  if (!EVENTHIVE_CONFIG.__hosted || !EVENTHIVE_CONFIG.__apiBase) return;
+  try {
+    const res = await fetch(EVENTHIVE_CONFIG.__apiBase + '/risk_state', { credentials: 'include' });
+    if (res.ok) { _compilerHosted = true; _compilerApiBase = EVENTHIVE_CONFIG.__apiBase; }
+  } catch(e) { console.warn('Risk Compiler hosted mode unavailable:', e); }
+}
+
+async function scanHostedRiskState() {
+  if (!_compilerHosted) return [];
+  try {
+    const recs = await fetch(_compilerApiBase + '/risk_state', { credentials: 'include' }).then(r => r.ok ? r.json() : []);
+    return (recs || []).map(r => {
+      const { id, _createdAt, _updatedAt, source, ...data } = r;
+      const item = { key: '__hosted__' + id, name: data.eventName || 'Hosted Event', date: data.eventDate, risks: (data.eventRisks || []).length, _hostedData: data };
+      _hostedItems[id] = item;
+      return item;
+    });
+  } catch(e) { return []; }
+}
+
+// ===== LOCAL STORAGE SCAN =====
+async function scanLocalStorage() {
+  const select = document.getElementById('event-select');
+  const found = [];
+
+  // Hosted API scan (if in hosted mode)
+  const hostedFound = await scanHostedRiskState();
+  hostedFound.forEach(f => found.push(f));
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith('eventhive_event_') && key.endsWith('_risk')) {
+      try {
+        const raw = localStorage.getItem(key);
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.eventName) {
+          found.push({ key, name: parsed.eventName, date: parsed.eventDate, risks: (parsed.eventRisks || []).length });
+        }
+      } catch {}
+    }
+    // Also check compiler export keys
+    if (key && key.startsWith('eventhive_risk_compiler_')) {
+      try {
+        const raw = localStorage.getItem(key);
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.event && parsed.event.name) {
+          found.push({ key, name: parsed.event.name + ' (compiled)', date: parsed.event.date, risks: (parsed.eventRisks || []).length, isCompiled: true });
+        }
+      } catch {}
+    }
+  }
+  // Rebuild select options
+  while (select.options.length > 1) select.remove(1);
+  found.forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f.key;
+    opt.textContent = `${f.name}${f.date ? ' — ' + fmtDate(f.date) : ''} (${f.risks} risks)`;
+    select.appendChild(opt);
+  });
+  if (found.length === 0) {
+    const opt = document.createElement('option'); opt.value = ''; opt.textContent = 'No saved assessments found'; select.appendChild(opt);
+    showToast('No risk assessments found. Complete the Risk Assessment Wizard first.', 'error');
+  } else {
+    showToast(`Found ${found.length} saved assessment${found.length !== 1 ? 's' : ''}${_compilerHosted ? ' (including EventHive hosted)' : ''}`, 'success');
+  }
+}
+
+// ===== NORMALISE & LOAD HELPER =====
+function normaliseAndLoadRA(parsed) {
+  if (parsed.event) {
+    raData = { eventName: parsed.event.name, eventDate: parsed.event.date, venueName: parsed.event.venue, eventType: parsed.event.type, expectedAttendance: parsed.event.attendance, scoringMethodology: parsed.methodology || {}, venueHazards: parsed.venueHazards || [], venueDocumentName: parsed.venueDocumentName || null, eventRisks: parsed.eventRisks || [], supplierRequirements: parsed.supplierRequirements || [], venueLegislation: parsed.venueLegislation || [], metadata: parsed.metadata || {} };
+  } else {
+    raData = parsed;
+  }
+  showEventSummary();
+  renderDocument();
+  showToast('Risk assessment loaded: ' + (raData.eventName || 'Unknown event'), 'success');
+}
+
+// Store hosted items for lookup
+let _hostedItems = {};
+function loadSelectedEvent() {
+  const select = document.getElementById('event-select');
+  const key = select.value;
+  if (!key) return;
+  // Handle hosted data
+  if (key.startsWith('__hosted__')) {
+    const hostedId = key.replace('__hosted__', '');
+    const item = _hostedItems[hostedId];
+    if (item) {
+      normaliseAndLoadRA(item._hostedData);
+      return;
+    }
+  }
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) { showToast('No data found for this key', 'error'); return; }
+    const parsed = JSON.parse(raw);
+    // Normalise both wizard format and compiler export format
+    if (parsed.event) {
+      // Compiler export format
+      raData = {
+        eventName: parsed.event.name,
+        eventDate: parsed.event.date,
+        venueName: parsed.event.venue,
+        eventType: parsed.event.type,
+        expectedAttendance: parsed.event.attendance,
+        scoringMethodology: parsed.methodology || {},
+        venueHazards: parsed.venueHazards || [],
+        venueDocumentName: parsed.venueDocumentName || null,
+        eventRisks: parsed.eventRisks || [],
+        supplierRequirements: parsed.supplierRequirements || [],
+        venueLegislation: parsed.venueLegislation || [],
+        metadata: parsed.metadata || {}
+      };
+    } else {
+      raData = parsed;
+    }
+    showEventSummary();
+    renderDocument();
+    showToast('Risk assessment loaded: ' + (raData.eventName || 'Unknown event'), 'success');
+  } catch (e) {
+    showToast('Failed to load: ' + e.message, 'error');
+  }
+}
+
+function showEventSummary() {
+  if (!raData) return;
+  const risks = raData.eventRisks || [];
+  const allFinals = risks.flatMap(r => r.finalRatings || computeFinalRatings(r, raData.scoringMethodology));
+  const byBand = { L: 0, M: 0, H: 0, U: 0 };
+  allFinals.forEach(f => { const band = getRiskBand(f.finalScore, (raData.scoringMethodology || {}).bands); if (band && byBand[band.code] !== undefined) byBand[band.code]++; });
+  const row = document.getElementById('event-summary-row');
+  row.innerHTML = `<div class="event-summary-chips">
+    <span class="chip">📋 ${risks.length} risk${risks.length !== 1 ? 's' : ''}</span>
+    <span class="chip success">🟢 LOW: ${byBand.L}</span>
+    <span class="chip warn">🟡 MED: ${byBand.M}</span>
+    <span class="chip ${byBand.H > 0 ? 'warn' : ''}">🔴 HIGH: ${byBand.H}</span>
+    ${byBand.U > 0 ? `<span class="chip" style="background:#fee2e2;color:#991b1b">⛔ UNACCEPTABLE: ${byBand.U}</span>` : ''}
+    ${raData.venueName ? `<span class="chip">🏛 ${raData.venueName}</span>` : ''}
+    ${raData.eventDate ? `<span class="chip">📅 ${fmtDate(raData.eventDate)}</span>` : ''}
+  </div>`;
+  document.getElementById('controls-bar').style.display = 'flex';
+  document.getElementById('doc-wrapper').style.display = 'block';
+  document.getElementById('empty-state').style.display = 'none';
+}
+
+function importJsonFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed.event) {
+        raData = { eventName: parsed.event.name, eventDate: parsed.event.date, venueName: parsed.event.venue, eventType: parsed.event.type, expectedAttendance: parsed.event.attendance, scoringMethodology: parsed.methodology || {}, venueHazards: parsed.venueHazards || [], venueDocumentName: parsed.venueDocumentName || null, eventRisks: parsed.eventRisks || [], supplierRequirements: parsed.supplierRequirements || [], venueLegislation: parsed.venueLegislation || [], metadata: {} };
+      } else if (parsed.eventName) {
+        raData = parsed;
+      } else {
+        showToast('Unrecognised JSON format. Please export from the Risk Assessment Wizard.', 'error'); return;
+      }
+      showEventSummary();
+      renderDocument();
+      showToast('JSON file imported: ' + (raData.eventName || 'Unknown'), 'success');
+    } catch (err) {
+      showToast('Failed to parse JSON: ' + err.message, 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ===== SCORING HELPERS =====
+function computeFinalRatings(risk, meth) {
+  meth = meth || {};
+  return (risk.affectedParties || []).map(ap => {
+    const rawScore = (ap.p || 1) * (ap.s || 1);
+    const finalScore = meth.type === 'PxSxW' ? rawScore * (risk.controlWeight || 1.0) : rawScore;
+    return { name: ap.name, rawScore, finalScore: Math.round(finalScore * 10) / 10 };
+  });
+}
+
+// ===== DOCUMENT RENDERING =====
+function renderDocument() {
+  if (!raData) return;
+  const doc = document.getElementById('ra-document');
+  const meth = raData.scoringMethodology || {};
+  const risks = raData.eventRisks || [];
+  const config = EVENTHIVE_CONFIG;
+  const allFinals = risks.flatMap(r => r.finalRatings && r.finalRatings.length > 0 ? r.finalRatings : computeFinalRatings(r, meth));
+  const byBand = { L: 0, M: 0, H: 0, U: 0 };
+  allFinals.forEach(f => { const band = getRiskBand(f.finalScore, meth.bands); if (band && byBand[band.code] !== undefined) byBand[band.code]++; });
+  const docRef = config.documentReference || ('RA-' + new Date().getFullYear() + '-001');
+  const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  let html = '';
+
+  // ===== COVER PAGE =====
+  html += `<div class="ra-cover">
+    ${config.companyLogo ? `<img class="ra-cover-logo" src="${config.companyLogo}" alt="${config.companyName}">` : ''}
+    <div class="ra-cover-company">${config.companyName || raData.companyName || 'Event Organiser'}</div>
+    <div class="ra-cover-title">EVENT RISK ASSESSMENT</div>
+    <div class="ra-cover-event">${raData.eventName || 'Event Name'}</div>
+    ${raData.venueName ? `<div class="ra-cover-venue">${raData.venueName}</div>` : ''}
+    ${raData.eventDate ? `<div class="ra-cover-date">${fmtDate(raData.eventDate)}</div>` : ''}
+    <div class="ra-cover-meta">
+      <table>
+        <tr><td>Document Ref:</td><td>${docRef}</td></tr>
+        <tr><td>Prepared by:</td><td>${config.companyName || '—'}</td></tr>
+        <tr><td>Date prepared:</td><td>${today}</td></tr>
+        ${config.reviewDate ? `<tr><td>Review date:</td><td>${fmtDate(config.reviewDate)}</td></tr>` : ''}
+        ${config.authorisedSignatory ? `<tr><td>Authorised by:</td><td>${config.authorisedSignatory}</td></tr>` : ''}
+        ${config.authorisedSignatoryRole ? `<tr><td>Role:</td><td>${config.authorisedSignatoryRole}</td></tr>` : ''}
+        <tr><td>Methodology:</td><td>${meth.type === 'PxSxW' ? 'Probability × Severity × Control Weighting (PxSxW)' : meth.type === 'PxS' ? `Probability × Severity ${meth.probabilityScale || 5}×${meth.severityScale || 5} matrix` : 'Standard risk matrix'}</td></tr>
+        <tr><td>Total risk categories:</td><td>${risks.length}</td></tr>
+      </table>
+    </div>
+  </div>`;
+
+  // ===== EXECUTIVE SUMMARY =====
+  html += `<div class="ra-section">
+    <div class="ra-section-header">1. Executive Summary</div>
+    <p style="font-size:10pt;margin-bottom:14px">This Risk Assessment has been prepared for <strong>${raData.eventName || 'the event'}</strong>, taking place at <strong>${raData.venueName || 'the venue'}</strong> on <strong>${fmtDate(raData.eventDate)}</strong>. It covers event-specific risks identified through analysis of planned activities and the venue's existing risk documentation.</p>
+    <div class="ra-summary-grid">
+      <div class="ra-stat-card stat-L"><div class="stat-num">${byBand.L}</div><div class="stat-label">LOW</div></div>
+      <div class="ra-stat-card stat-M"><div class="stat-num">${byBand.M}</div><div class="stat-label">MEDIUM</div></div>
+      <div class="ra-stat-card stat-H"><div class="stat-num">${byBand.H}</div><div class="stat-label">HIGH</div></div>
+      <div class="ra-stat-card stat-U"><div class="stat-num">${byBand.U}</div><div class="stat-label">UNACCEPTABLE</div></div>
+    </div>
+    ${byBand.U > 0 ? `<p style="background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px;font-size:9.5pt;color:#991b1b;font-weight:bold">⛔ ${byBand.U} UNACCEPTABLE risk rating(s) have been identified. These must be resolved through additional control measures before the event proceeds.</p>` : ''}
+    <p style="font-size:9pt;color:#64748b;margin-top:12px">Scoring methodology: ${meth.type || 'PxSxW'} | Scale: ${meth.probabilityScale || 5} × ${meth.severityScale || 5}${meth.type === 'PxSxW' ? ' × W' : ''}</p>
+  </div>`;
+
+  // ===== RISK REGISTER SUMMARY TABLE =====
+  html += `<div class="ra-section">
+    <div class="ra-section-header">2. Risk Register Summary</div>
+    <table class="ra-table">
+      <thead><tr><th>Risk Category</th><th>Triggered by</th><th>Priority</th><th>Worst Rating</th><th>Affected Parties</th><th>Supplier RA</th></tr></thead>
+      <tbody>${risks.map(r => {
+        const fr = (r.finalRatings && r.finalRatings.length > 0) ? r.finalRatings : computeFinalRatings(r, meth);
+        const worstScore = Math.max(...fr.map(f => f.finalScore), 0);
+        return `<tr>
+          <td><strong>${r.category}</strong></td>
+          <td style="font-size:8pt">${r.triggerActivity || '—'}</td>
+          <td>${r.priority ? r.priority.toUpperCase() : '—'}</td>
+          <td>${badgeHtml(worstScore, meth.bands)}</td>
+          <td style="font-size:8pt">${(r.affectedParties || []).map(ap => ap.name).join(', ')}</td>
+          <td style="font-size:8pt;text-align:center">${r.requiresSupplierRA ? '✅' : '—'}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>
+  </div>`;
+
+  // ===== VENUE HAZARD SUMMARY =====
+  if (ctrl('ctrl-venue')) {
+    const covered = (raData.venueHazards || []).filter(h => h.coveredByVenue);
+    const uncovered = (raData.venueHazards || []).filter(h => !h.coveredByVenue);
+    html += `<div class="ra-section">
+      <div class="ra-section-header">3. Venue Hazard Assessment</div>
+      ${raData.venueDocumentName ? `<p style="font-size:9pt;margin-bottom:10px">Based on: <strong>${raData.venueDocumentName}</strong></p>` : ''}
+      <div class="ra-subsection-header">Categories Covered by Venue RA (${covered.length})</div>
+      <div class="venue-covered-grid">${covered.map(h => `<span class="venue-chip">${h.category}</span>`).join('') || '<span style="font-size:9pt;color:#64748b">None identified</span>'}</div>
+      ${uncovered.length > 0 ? `<div class="ra-subsection-header">Categories Requiring Organiser Assessment (${uncovered.length})</div>
+        <div class="venue-covered-grid">${uncovered.map(h => `<span class="venue-chip uncovered">${h.category}</span>`).join('')}</div>` : ''}
+    </div>`;
+  }
+
+  // ===== METHODOLOGY KEY =====
+  if (ctrl('ctrl-methodology') && meth.bands) {
+    const sectionNum = ctrl('ctrl-venue') ? 4 : 3;
+    html += `<div class="ra-section">
+      <div class="ra-section-header">${sectionNum}. Scoring Methodology</div>
+      <p style="font-size:9pt;margin-bottom:12px"><strong>Method: ${meth.type === 'PxSxW' ? 'P × S × W (Probability × Severity × Control Weighting)' : `P × S (${meth.probabilityScale}×${meth.severityScale} matrix)`}</strong> — Final risk score = P × S${meth.type === 'PxSxW' ? ' × W' : ''}. Probability and Severity rated 1–${meth.probabilityScale}.</p>
+      <div class="ra-subsection-header">Risk Rating Bands</div>
+      <div class="methodology-grid">${meth.bands.map(b => `<div class="method-band-row" style="background:${b.color}18;border:1px solid ${b.color}40">
+        <div class="method-band-color" style="background:${b.color}"></div>
+        <span class="method-band-code">${b.code}</span>
+        <span style="font-size:9pt;font-weight:bold">${b.label} (${b.min}–${b.max})</span>
+        <span class="method-band-action">${b.action}</span>
+      </div>`).join('')}</div>
+      ${meth.controlWeights ? `<div class="ra-subsection-header">Control Weighting (W) Scale</div>
+        <table class="weight-table">
+          <thead><tr><th>Weight (W)</th><th>Description</th></tr></thead>
+          <tbody>${meth.controlWeights.map(w => `<tr><td style="font-weight:bold;width:80px">× ${w.value}</td><td>${w.label}</td></tr>`).join('')}</tbody>
+        </table>` : ''}
+    </div>`;
+  }
+
+  // ===== FULL RISK RECORDS =====
+  if (ctrl('ctrl-register')) {
+    let sn = 5;
+    if (!ctrl('ctrl-venue')) sn--;
+    if (!ctrl('ctrl-methodology')) sn--;
+    html += `<div class="ra-section">
+      <div class="ra-section-header">${sn}. Detailed Risk Assessments</div>
+      ${risks.map(r => {
+        const fr = (r.finalRatings && r.finalRatings.length > 0) ? r.finalRatings : computeFinalRatings(r, meth);
+        const worstScore = Math.max(...fr.map(f => f.finalScore), 0);
+        const controls = (r.controlMeasures || '').split('\n').filter(Boolean);
+        return `<div class="ra-risk-record priority-${r.priority}">
+          <div class="ra-risk-record-header">
+            <div>
+              <div class="ra-risk-category">${r.category}</div>
+              <div class="ra-risk-trigger">Activity: ${r.triggerActivity || '—'} | Priority: ${(r.priority || '—').toUpperCase()}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">${badgeHtml(worstScore, meth.bands)}</div>
+          </div>
+          <div class="ra-risk-field">
+            <div class="ra-risk-field-label">Hazard Description</div>
+            <div class="ra-risk-field-value">${r.hazardDescription || '—'}</div>
+          </div>
+          <div class="ra-risk-field">
+            <div class="ra-risk-field-label">Risk Scores by Affected Party</div>
+            <table class="ra-party-table">
+              <thead><tr><th>Party</th><th>P</th><th>S</th><th>P×S</th>${meth.type === 'PxSxW' ? '<th>W</th><th>Final</th>' : '<th>Rating</th>'}</tr></thead>
+              <tbody>${(r.affectedParties || []).map(ap => {
+                const rawScore = (ap.p || 1) * (ap.s || 1);
+                const finalScore = meth.type === 'PxSxW' ? Math.round(rawScore * (r.controlWeight || 1) * 10) / 10 : rawScore;
+                return `<tr>
+                  <td style="text-align:left">${ap.name}</td>
+                  <td>${ap.p || 1}</td><td>${ap.s || 1}</td><td>${rawScore}</td>
+                  ${meth.type === 'PxSxW' ? `<td>${r.controlWeight || 1}</td><td>${badgeHtml(finalScore, meth.bands)}</td>` : `<td>${badgeHtml(finalScore, meth.bands)}</td>`}
+                </tr>`;
+              }).join('')}</tbody>
+            </table>
+          </div>
+          ${controls.length > 0 ? `<div class="ra-risk-field">
+            <div class="ra-risk-field-label">Control Measures</div>
+            <ol class="ra-controls-list">${controls.map(c => `<li>${c}</li>`).join('')}</ol>
+          </div>` : ''}
+          ${r.requiresSupplierRA ? `<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:4px;padding:6px 10px;font-size:8.5pt;margin-top:6px">📋 <strong>Supplier Risk Assessment Required</strong>${r.assignedSupplier ? ' — assigned supplier RA pending' : ''}</div>` : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  // ===== LEGISLATION =====
+  if (ctrl('ctrl-legislation')) {
+    const legislation = raData.venueLegislation && raData.venueLegislation.length > 0 ? raData.venueLegislation : [
+      'Health and Safety at Work etc. Act 1974',
+      'Management of Health and Safety at Work Regulations 1999',
+      'The Regulatory Reform (Fire Safety) Order 2005',
+      'Manual Handling Operations Regulations 1992',
+      'Electricity at Work Regulations 1989',
+      'Work at Height Regulations 2005',
+      'Control of Noise at Work Regulations 2005'
+    ];
+    html += `<div class="ra-section">
+      <div class="ra-section-header">6. Relevant Legislation</div>
+      <p style="font-size:9pt;margin-bottom:10px">This risk assessment has been prepared with reference to the following legislation:</p>
+      <ul class="legislation-list">${legislation.map(l => `<li>${l}</li>`).join('')}</ul>
+    </div>`;
+  }
+
+  // ===== SUPPLIER RA STATUS =====
+  if (ctrl('ctrl-supplier')) {
+    const supplierRA = (raData.eventRisks || []).filter(r => r.requiresSupplierRA);
+    html += `<div class="ra-section">
+      <div class="ra-section-header">7. Supplier Risk Assessment Status</div>
+      ${supplierRA.length === 0 ? '<p style="font-size:9pt;color:#64748b">No supplier risk assessments required for this event.</p>' : `
+        <p style="font-size:9pt;margin-bottom:10px">${supplierRA.length} risk categor${supplierRA.length !== 1 ? 'ies require' : 'y requires'} a supplier to submit a Risk Assessment prior to the event.</p>
+        <table class="supplier-status-table">
+          <thead><tr><th>Risk Category</th><th>Supplier</th><th>Required By</th><th>Status</th></tr></thead>
+          <tbody>${supplierRA.map(r => `<tr>
+            <td>${r.category}</td>
+            <td>${r.assignedSupplier ? r.assignedSupplier : 'TBC'}</td>
+            <td>28 days before event</td>
+            <td>⏳ Pending</td>
+          </tr>`).join('')}</tbody>
+        </table>`}
+    </div>`;
+  }
+
+  // ===== SIGN-OFF =====
+  if (ctrl('ctrl-signoff')) {
+    html += `<div class="ra-section signoff-section">
+      <div class="ra-section-header">Sign-Off & Authorisation</div>
+      <p style="font-size:9pt;margin-bottom:16px">This Risk Assessment has been reviewed and is considered suitable and sufficient for the activities described. It will be reviewed if circumstances change significantly or following any incident.</p>
+      <div class="signoff-grid">
+        <div>
+          <div class="signoff-box">${config.authorisedSignatory || ''}</div>
+          <div class="signoff-label">Authorised Signatory${config.authorisedSignatory ? '' : ' (print name and sign)'}</div>
+          ${config.authorisedSignatoryRole ? `<div class="signoff-label">Role: ${config.authorisedSignatoryRole}</div>` : ''}
+        </div>
+        <div>
+          <div class="signoff-box"></div>
+          <div class="signoff-label">Date</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ===== FOOTER =====
+  html += `<div class="ra-page-footer">
+    <span>${docRef} | ${config.companyName || 'Event Organiser'} | Prepared ${today}</span>
+    <span>Page <span class="page-num"></span></span>
+  </div>`;
+
+  doc.innerHTML = html;
+  document.getElementById('doc-info').textContent = `${risks.length} risks | ${raData.eventName || '—'} | ${fmtDate(raData.eventDate)}`;
+}
+
+// ===== EXPORT =====
+function exportCsv() {
+  if (!raData) { showToast('No risk assessment loaded', 'error'); return; }
+  const meth = raData.scoringMethodology || {};
+  const header = 'Risk Category,Trigger Activity,Priority,Affected Party,Probability,Severity,Raw Score,Control Weight,Final Score,Rating,Action Required,Control Measures Count,Supplier RA Required';
+  const rows = (raData.eventRisks || []).flatMap(r => {
+    const fr = (r.finalRatings && r.finalRatings.length > 0) ? r.finalRatings : (r.affectedParties || []).map(ap => {
+      const rawScore = (ap.p || 1) * (ap.s || 1);
+      return { name: ap.name, rawScore, finalScore: meth.type === 'PxSxW' ? rawScore * (r.controlWeight || 1) : rawScore };
+    });
+    return fr.map(f => {
+      const band = getRiskBand(Math.round(f.finalScore * 10) / 10, meth.bands) || {};
+      return `"${r.category}","${r.triggerActivity || ''}","${r.priority}","${f.name}","${f.rawScore}","${f.finalScore}","${band.code || '?'}","${band.action || ''}","${(r.controlMeasures || '').split('\n').filter(Boolean).length}","${r.requiresSupplierRA ? 'Yes' : 'No'}"`;
+    });
+  });
+  downloadFile([header, ...rows].join('\n'), (slugify(raData.eventName || 'risk')) + '_risk_register.csv', 'text/csv');
+  showToast('CSV exported', 'success');
+}
+
+function exportJson() {
+  if (!raData) { showToast('No risk assessment loaded', 'error'); return; }
+  downloadFile(JSON.stringify(raData, null, 2), (slugify(raData.eventName || 'risk')) + '_risk_assessment.json', 'application/json');
+  showToast('JSON exported', 'success');
+}
+
+// ===== INIT =====
+(async function init() {
+  // Apply config-driven checkbox defaults
+  const cfg = EVENTHIVE_CONFIG;
+  if (!cfg.includeVenueHazards) { const el = document.getElementById('ctrl-venue'); if (el) el.checked = false; }
+  if (!cfg.includeMethodologyKey) { const el = document.getElementById('ctrl-methodology'); if (el) el.checked = false; }
+  if (!cfg.includeSupplierRA) { const el = document.getElementById('ctrl-supplier'); if (el) el.checked = false; }
+  if (!cfg.includeLegislation) { const el = document.getElementById('ctrl-legislation'); if (el) el.checked = false; }
+  await _detectHosted();
+  scanLocalStorage();
+})();
+</script>
+
+</body>
+</html>

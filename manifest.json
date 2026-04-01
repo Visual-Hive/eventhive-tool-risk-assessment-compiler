@@ -1,0 +1,147 @@
+{
+    "slug": "risk-assessment-compiler",
+    "name": "Risk Assessment Compiler",
+    "tagline": "Turn your scored risk register into a professional, printable risk assessment document",
+    "description": "Import your completed risk register from the Risk Assessment Wizard and compile it into a formatted risk assessment document. Includes venue hazard summary, event-specific risk register, scoring methodology key, control measures, and supplier RA status. Export as HTML (print to PDF), CSV, or JSON.",
+    "version": "1.0.0",
+    "category": "Safety & Compliance",
+    "tags": [
+        "risk-assessment",
+        "health-safety",
+        "compliance",
+        "events",
+        "pdf"
+    ],
+    "icon": "📋",
+    "coverImage": null,
+    "author": "EventHive",
+    "requires_backend": true,
+    "is_published": true,
+    "config_schema": {
+        "fields": [
+            {
+                "key": "companyName",
+                "label": "Company / Organiser Name",
+                "type": "text",
+                "placeholder": "e.g. Acme Events Ltd",
+                "required": true,
+                "default": "My Event Company"
+            },
+            {
+                "key": "companyLogo",
+                "label": "Company Logo URL",
+                "type": "text",
+                "placeholder": "https://...",
+                "required": false,
+                "default": ""
+            },
+            {
+                "key": "primaryColor",
+                "label": "Brand Colour (hex)",
+                "type": "color",
+                "required": false,
+                "default": "#2563eb"
+            },
+            {
+                "key": "authorisedSignatory",
+                "label": "Authorised Signatory Name",
+                "type": "text",
+                "placeholder": "Full name of person signing off the RA",
+                "required": false,
+                "default": ""
+            },
+            {
+                "key": "authorisedSignatoryRole",
+                "label": "Authorised Signatory Role",
+                "type": "text",
+                "placeholder": "e.g. Health & Safety Manager",
+                "required": false,
+                "default": ""
+            },
+            {
+                "key": "reviewDate",
+                "label": "Review Date",
+                "type": "date",
+                "required": false,
+                "default": ""
+            },
+            {
+                "key": "documentReference",
+                "label": "Document Reference",
+                "type": "text",
+                "placeholder": "e.g. RA-2026-001",
+                "required": false,
+                "default": ""
+            },
+            {
+                "key": "includeVenueHazards",
+                "label": "Include venue hazard summary section",
+                "type": "toggle",
+                "required": false,
+                "default": true
+            },
+            {
+                "key": "includeSupplierRA",
+                "label": "Include supplier RA status table",
+                "type": "toggle",
+                "required": false,
+                "default": true
+            },
+            {
+                "key": "includeMethodologyKey",
+                "label": "Include scoring methodology key",
+                "type": "toggle",
+                "required": false,
+                "default": true
+            },
+            {
+                "key": "includeLegislation",
+                "label": "Include legislation reference section",
+                "type": "toggle",
+                "required": false,
+                "default": true
+            }
+        ]
+    },
+    "default_config": {
+        "companyName": "My Event Company",
+        "companyLogo": "",
+        "primaryColor": "#2563eb",
+        "authorisedSignatory": "",
+        "authorisedSignatoryRole": "",
+        "reviewDate": "",
+        "documentReference": "",
+        "includeVenueHazards": true,
+        "includeSupplierRA": true,
+        "includeMethodologyKey": true,
+        "includeLegislation": true
+    },
+    "previewConfig": {
+        "companyName": "Acme Events Ltd",
+        "companyLogo": "",
+        "primaryColor": "#2563eb",
+        "authorisedSignatory": "Jane Smith",
+        "authorisedSignatoryRole": "Health & Safety Manager",
+        "reviewDate": "",
+        "documentReference": "RA-2026-001",
+        "includeVenueHazards": true,
+        "includeSupplierRA": true,
+        "includeMethodologyKey": true,
+        "includeLegislation": true
+    },
+    "integrations": [
+        {
+            "tool": "risk-assessment-wizard",
+            "type": "import",
+            "description": "Import risk register data from Risk Assessment Wizard via localStorage"
+        }
+    ],
+    "changelog": [
+        {
+            "version": "1.0.0",
+            "date": "2026-03-26",
+            "notes": "Initial release — HTML/print export, CSV download, JSON import from Wizard"
+        }
+    ],
+    "source_repo": "https://github.com/Visual-Hive/eventhive-tool-risk-assessment-compiler"
+}
